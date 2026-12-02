@@ -6,5 +6,6 @@ __pycache__/
 /data/
 .env
 *.key
+/arb_logs/
 /runs/
 /KILL
