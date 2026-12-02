@@ -18,9 +18,9 @@ from regime_lab.config import DATA_DIR, HISTORY_YEARS, KRAKEN_PAIRS, UNIVERSE
 from regime_lab.data import binance_history, kraken
 
 
-def main(coins: list[str]) -> None:
+def main(coins: list[str], years: int = HISTORY_YEARS) -> None:
     today = datetime.now(timezone.utc).date()
-    start = date(today.year - HISTORY_YEARS, today.month, 1)
+    start = date(today.year - years, today.month, 1)
     (DATA_DIR / "binance").mkdir(parents=True, exist_ok=True)
     (DATA_DIR / "kraken").mkdir(parents=True, exist_ok=True)
     s = requests.Session()
@@ -39,8 +39,12 @@ def main(coins: list[str]) -> None:
 
 
 if __name__ == "__main__":
-    args = [a.upper() for a in sys.argv[1:]] or UNIVERSE
+    years = HISTORY_YEARS
+    argv = sys.argv[1:]
+    if argv and argv[0].startswith("--years="):
+        years = int(argv.pop(0).split("=")[1])
+    args = [a.upper() for a in argv] or UNIVERSE
     unknown = [a for a in args if a not in KRAKEN_PAIRS]
     if unknown:
         sys.exit(f"not in universe: {unknown}")
-    main(args)
+    main(args, years)

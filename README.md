@@ -68,3 +68,37 @@ Assumes coins and cash already sit on both exchanges; rebalancing transfers are 
 python scripts/arb_monitor.py          # run on your own computer; logs to arb_logs/
 python scripts/arb_report.py           # after a few days: how often a gap beat the fees, and how deep
 ```
+## Step 2: Regime Lab
+
+```bash
+pip install -r requirements.txt
+python scripts/build_lab.py     # ~2 minutes: train HMM, posteriors, estimates, 8 paper-trading variants
+streamlit run app.py            # dashboard
+```
+
+- `regime_lab/features.py`: causal features (8h trend, distance from 24h EMA, 4h volatility, volatility compression).
+- `regime_lab/hmm.py`: 4-state Gaussian HMM. Trained (hmmlearn) on Dec 2023 – Nov 2025 only; our own forward filter for live posteriors, tested against brute force.
+- `regime_lab/strategy.py`: research playbooks per regime, long and short, with explicit stops, targets and time exits.
+- `regime_lab/estimates.py`: each playbook's track record per coin on the training window; < 30 trades = UNESTIMATED.
+- `regime_lab/risk.py`: hard limits: 1% risk per trade, 3% daily stop, one position, leverage cap, liquidation price, kill switch (`touch KILL`).
+- `regime_lab/backtest.py`: portfolio simulator with fees, slippage, funding and a full decision log.
+- Splits: train Dec 2023 – Nov 2025, validation Dec 2025 – May 2026, **test Jun – Dec 2026 untouched until step 3**.
+- Costs: Binance spot 0.10% per side; perps 0.05% per side + 0.01% funding per 8h; 0.05% slippage per side.
+
+### Bar size and playbook family
+
+```bash
+python scripts/build_lab.py --bar 60 --family ride     # 15, 60 or 240 minutes; "guide" or "ride"
+```
+`ride` = trend following: long while an asset is in TREND_UP (short in TREND_DOWN), 2 ATR initial stop,
+exit when the most likely regime changes. Results land in `runs/<bar>m_<family>/`; the dashboard lets you pick a run.
+
+## Walk-forward (rolling) test
+
+```bash
+python scripts/download_history.py --years=7     # history back to Dec 2019
+python scripts/walk_forward.py --bar 60 --family ride     # families: guide, ride, filter
+```
+Retrain the HMM and playbook estimates on the previous 24 months, test on the next 3 months, step 3 months
+(19 unseen windows, Jan 2022 – Oct 2026). `filter` = hold an equal-weight basket, but each coin only while
+its regime is not TREND_DOWN.
