@@ -26,16 +26,20 @@ from regime_lab.strategy import set_family, signals
 DATA = Path(os.environ.get("REGIME_LAB_DATA", C.DATA_DIR)) / "binance"
 
 
-def main(bar: int, family: str):
+def main(bar: int, family: str, window: str = "validation"):
     t0 = time.time()
     C.BAR_MINUTES = bar
     set_family(family)
-    OUT = C.ROOT / "runs" / f"{bar}m_{family}"
+    OUT = C.ROOT / "runs" / (f"{bar}m_{family}" + ("_TEST" if window == "test" else ""))
+    data_end = C.TEST_END if window == "test" else C.VAL_END
+    run_start, run_end = (C.VAL_END, C.TEST_END) if window == "test" else (C.TRAIN_END, C.VAL_END)
+    variants = [v for v in backtest.VARIANTS if v.name in ("long_only_1x", "long_short_1x")] if window == "test" \
+        else backtest.VARIANTS
     OUT.mkdir(parents=True, exist_ok=True)
     feats, Xs = {}, {}
     for coin in C.UNIVERSE:
         df = pd.read_parquet(DATA / f"{coin}USDT_15m.parquet")
-        df = df[df.timestamp < C.VAL_END].reset_index(drop=True)        # test data never loaded
+        df = df[df.timestamp < data_end].reset_index(drop=True)        # test data only loaded with --window test
         df = resample(df, bar)
         f = compute_features(df)
         train = f[f.timestamp < C.TRAIN_END]
@@ -86,9 +90,9 @@ def main(bar: int, family: str):
     print(f"estimates done {time.time()-t0:.0f}s")
 
     results = {}
-    for v in backtest.VARIANTS:
+    for v in variants:
         e = est["perps" if v.uses_perps else "spot"]
-        trades, decisions, eq, risk = backtest.run(v, data, e, C.TRAIN_END, C.VAL_END, model.version)
+        trades, decisions, eq, risk = backtest.run(v, data, e, run_start, run_end, model.version)
         d = OUT / v.name
         d.mkdir(exist_ok=True)
         trades.to_csv(d / "trades.csv", index=False)
@@ -98,7 +102,7 @@ def main(bar: int, family: str):
         print(v.name, results[v.name])
 
     # baselines over the same validation window
-    val = (ts >= C.TRAIN_END) & (ts < C.VAL_END)
+    val = (ts >= run_start) & (ts < run_end)
     bh = {}
     for coin in C.UNIVERSE:
         c = data[coin]["f"].close[val.to_numpy()]
@@ -107,7 +111,8 @@ def main(bar: int, family: str):
     results["baseline_buy_hold_btc"] = {"return_pct": round(100 * bh["BTC"], 2),
                                         "max_drawdown_pct": round(100 * float((btc / btc.cummax() - 1).min()), 2)}
     results["baseline_buy_hold_equal_weight"] = {"return_pct": round(100 * float(np.mean(list(bh.values()))), 2)}
-    results["validation_window"] = [str(C.TRAIN_END), str(C.VAL_END)]
+    results["validation_window"] = [str(run_start), str(run_end)]
+    results["window"] = window
     results["config"] = {"bar_minutes": bar, "family": family}
     (OUT / "summary.json").write_text(json.dumps(results, indent=2, default=str))
     print(f"all done {time.time()-t0:.0f}s")
@@ -117,5 +122,7 @@ if __name__ == "__main__":
     ap = argparse.ArgumentParser()
     ap.add_argument("--bar", type=int, default=15, choices=[15, 60, 240], help="bar size in minutes")
     ap.add_argument("--family", default="guide", choices=["guide", "ride"], help="playbook family")
+    ap.add_argument("--window", default="validation", choices=["validation", "test"],
+                    help="test = the held-out Jun-Dec 2026 data; run once per frozen strategy")
     a = ap.parse_args()
-    main(a.bar, a.family)
+    main(a.bar, a.family, a.window)

@@ -32,7 +32,7 @@ def load(RUN):
 
 
 summary, model, post = load(RUN)
-variants = [k for k in summary if not k.startswith("baseline") and k not in ("validation_window", "config")]
+variants = [k for k in summary if not k.startswith("baseline") and k not in ("validation_window", "config", "window")]
 
 with st.sidebar:
     st.header("Controls")
@@ -86,7 +86,7 @@ with tab_board:
 
 with tab_perf:
     rows = [{"variant": k, **{m: v for m, v in s.items() if m != "skips"}} for k, s in summary.items()
-            if k not in ("validation_window", "config")]
+            if k not in ("validation_window", "config", "window")]
     st.subheader(f"Validation window {summary['validation_window'][0][:10]} → {summary['validation_window'][1][:10]}")
     st.dataframe(pd.DataFrame(rows), width='stretch')
     fig = go.Figure()
