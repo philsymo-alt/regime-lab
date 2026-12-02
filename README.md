@@ -82,3 +82,13 @@ python scripts/build_lab.py --bar 60 --family ride     # 15, 60 or 240 minutes; 
 ```
 `ride` = trend following: long while an asset is in TREND_UP (short in TREND_DOWN), 2 ATR initial stop,
 exit when the most likely regime changes. Results land in `runs/<bar>m_<family>/`; the dashboard lets you pick a run.
+
+## Walk-forward (rolling) test
+
+```bash
+python scripts/download_history.py --years=7     # history back to Dec 2019
+python scripts/walk_forward.py --bar 60 --family ride     # families: guide, ride, filter
+```
+Retrain the HMM and playbook estimates on the previous 24 months, test on the next 3 months, step 3 months
+(19 unseen windows, Jan 2022 – Oct 2026). `filter` = hold an equal-weight basket, but each coin only while
+its regime is not TREND_DOWN.
