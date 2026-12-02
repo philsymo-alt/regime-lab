@@ -53,7 +53,8 @@ tab_board, tab_perf, tab_trace, tab_model = st.tabs(["Regime board", "Performanc
 
 with tab_board:
     times = equity.timestamp
-    when = st.select_slider("Bar (UTC)", options=list(times.iloc[::16]), value=times.iloc[-1],
+    opts = list(times.iloc[::16]) + ([times.iloc[-1]] if (len(times) - 1) % 16 else [])
+    when = st.select_slider("Bar (UTC)", options=opts, value=opts[-1],
                             format_func=lambda t: t.strftime("%Y-%m-%d %H:%M"))
     rows = []
     for c in C.UNIVERSE:
@@ -71,7 +72,7 @@ with tab_board:
                   annotation_text="0.80 gate")
     fig.update_layout(barmode="group", template="plotly_dark", height=900, xaxis_range=[0, 1],
                       title="Four-regime posterior per asset (filtered, no look-ahead)")
-    st.plotly_chart(fig, use_container_width=True)
+    st.plotly_chart(fig, width='stretch')
     c1, c2 = st.columns(2)
     c1.subheader(f"Classified ({len(clear)})")
     c1.dataframe(clear[["top", "p"]].rename(columns={"top": "regime", "p": "posterior"}))
@@ -80,28 +81,28 @@ with tab_board:
     st.subheader("Paper opportunities at this bar")
     near = decisions[(decisions.timestamp <= when) & (decisions.timestamp > when - pd.Timedelta("4h"))]
     st.dataframe(near.sort_values(["timestamp", "ev_R"], ascending=[False, False]) if len(near) else
-                 pd.DataFrame({"info": ["no signals in the last 4 hours"]}), use_container_width=True)
+                 pd.DataFrame({"info": ["no signals in the last 4 hours"]}), width='stretch')
 
 with tab_perf:
     rows = [{"variant": k, **{m: v for m, v in s.items() if m != "skips"}} for k, s in summary.items()
             if k != "validation_window"]
     st.subheader(f"Validation window {summary['validation_window'][0][:10]} → {summary['validation_window'][1][:10]}")
-    st.dataframe(pd.DataFrame(rows), use_container_width=True)
+    st.dataframe(pd.DataFrame(rows), width='stretch')
     fig = go.Figure()
     for v in variants:
         e = pd.read_csv(RUN / v / "equity.csv", parse_dates=["timestamp"])
         fig.add_scatter(x=e.timestamp, y=e.equity, name=v, line_width=3 if v == variant else 1)
     fig.update_layout(template="plotly_dark", title="Virtual equity ($)", height=450)
-    st.plotly_chart(fig, use_container_width=True)
+    st.plotly_chart(fig, width='stretch')
     st.subheader("Trades")
-    st.dataframe(trades, use_container_width=True)
+    st.dataframe(trades, width='stretch')
     st.download_button("Download trades CSV", trades.to_csv(index=False), f"{variant}_trades.csv")
 
 with tab_trace:
     coin = st.selectbox("Asset", C.UNIVERSE)
     d = decisions[decisions.coin.isin([coin, "*"])].sort_values("timestamp", ascending=False)
     st.write(d.decision.value_counts())
-    st.dataframe(d, use_container_width=True, height=600)
+    st.dataframe(d, width='stretch', height=600)
     st.download_button("Download decision log CSV", decisions.to_csv(index=False), f"{variant}_decisions.csv")
 
 with tab_model:
@@ -115,4 +116,4 @@ with tab_model:
     st.subheader("Playbook track record on the training window (R multiples)")
     st.caption("Kelly and half-Kelly are shown for education only. The bot never sizes from them: "
                "it risks at most 1% of equity per trade.")
-    st.dataframe(est, use_container_width=True)
+    st.dataframe(est, width='stretch')
