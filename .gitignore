@@ -3,6 +3,6 @@ __pycache__/
 .venv/
 .pytest_cache/
 # Market data is downloaded, not committed. Re-create it with scripts/download_history.py
-data/
+/data/
 .env
 *.key
