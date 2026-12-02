@@ -4,8 +4,13 @@ from pathlib import Path
 ROOT = Path(__file__).resolve().parent.parent
 DATA_DIR = ROOT / "data"
 
-INTERVAL = "15m"
+INTERVAL = "15m"            # raw download interval
 INTERVAL_MINUTES = 15
+BAR_MINUTES = 15            # bar size the lab runs on (15, 60 or 240); set by scripts/build_lab.py --bar
+
+
+def bars_per_8h() -> float:
+    return 480 / BAR_MINUTES
 HISTORY_YEARS = 3
 
 # Top-30 by market cap (2026-12-02) that trade on BOTH Binance and Kraken.

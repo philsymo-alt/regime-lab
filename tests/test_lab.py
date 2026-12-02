@@ -211,3 +211,33 @@ def test_simulator_skips_negative_ev(tmp_path):
 
 def test_kelly():
     assert kelly(0.64, 2.4) == pytest.approx(0.49, abs=1e-3)
+
+
+def test_resample_hourly_ohlc():
+    from regime_lab.features import resample
+    df = candles(8)
+    h = resample(df, 60)
+    assert len(h) == 2
+    assert h.open.iloc[0] == df.open.iloc[0] and h.close.iloc[0] == df.close.iloc[3]
+    assert h.high.iloc[0] == df.high.iloc[:4].max() and h.low.iloc[1] == df.low.iloc[4:8].min()
+
+
+def test_resample_drops_incomplete_bar():
+    from regime_lab.features import resample
+    assert len(resample(candles(6), 60)) == 1
+
+
+def test_ride_exits_on_regime_change():
+    plan = TradePlan(1, 0, 100.0, 95.0, float("inf"), 400, "TREND_UP")
+    assert check_exit(plan, 3, 100, 101, 99, 100.5, slip=0, top_regime="TREND_UP") is None
+    assert check_exit(plan, 4, 100, 101, 99, 100.5, slip=0, top_regime="CHOP") == (100.5, "regime_change")
+
+
+def test_funding_scales_with_bar_size():
+    plan = TradePlan(1, 0, 100.0, 95.0, 110.0, 48)
+    old = C.BAR_MINUTES
+    try:
+        C.BAR_MINUTES = 60
+        assert net_return(plan, 100.0, 8, fee=0, funding_per_8h=0.0001) == pytest.approx(-0.0001)
+    finally:
+        C.BAR_MINUTES = old

@@ -78,7 +78,7 @@ def run(variant: Variant, data: dict, estimates: pd.DataFrame, start: pd.Timesta
         bars = i - p.entry_idx + 1
         gross = p.side * (price - p.entry) / p.entry * pos["notional"]
         fees = 2 * variant.fee * pos["notional"]
-        funding = variant.funding * bars / 32 * pos["notional"]
+        funding = variant.funding * bars / C.bars_per_8h() * pos["notional"]
         pnl = gross - fees - funding
         if reason == "liquidated":
             pnl = -pos["notional"] / variant.max_leverage - fees   # margin lost
@@ -103,7 +103,8 @@ def run(variant: Variant, data: dict, estimates: pd.DataFrame, start: pd.Timesta
                              (p.side == -1 and a["high"][i] >= p.stop and p.stop < liq)):
                 close_position(i, liq, "liquidated")
             else:
-                ex = check_exit(p, i, a["open"][i], a["high"][i], a["low"][i], a["close"][i])
+                ex = check_exit(p, i, a["open"][i], a["high"][i], a["low"][i], a["close"][i],
+                                top_regime=top[pos["coin"]][i])
                 if ex:
                     close_position(i, *ex)
         # 2) mark to market and the daily drawdown stop

@@ -74,3 +74,11 @@ streamlit run app.py            # dashboard
 - `regime_lab/backtest.py`: portfolio simulator with fees, slippage, funding and a full decision log.
 - Splits: train Dec 2023 – Nov 2025, validation Dec 2025 – May 2026, **test Jun – Dec 2026 untouched until step 3**.
 - Costs: Binance spot 0.10% per side; perps 0.05% per side + 0.01% funding per 8h; 0.05% slippage per side.
+
+### Bar size and playbook family
+
+```bash
+python scripts/build_lab.py --bar 60 --family ride     # 15, 60 or 240 minutes; "guide" or "ride"
+```
+`ride` = trend following: long while an asset is in TREND_UP (short in TREND_DOWN), 2 ATR initial stop,
+exit when the most likely regime changes. Results land in `runs/<bar>m_<family>/`; the dashboard lets you pick a run.

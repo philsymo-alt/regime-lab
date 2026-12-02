@@ -6,6 +6,7 @@
 4. playbook track records on the training window -> 5. paper-trade every variant on validation
 Writes runs/latest/ (read by the dashboard). SIMULATED RESULTS - PAPER TRADING.
 """
+import argparse
 import json
 import os
 import sys
@@ -19,20 +20,23 @@ import pandas as pd
 
 from regime_lab import config as C
 from regime_lab import backtest, estimates, hmm
-from regime_lab.features import Scaler, compute_features
-from regime_lab.strategy import signals
+from regime_lab.features import Scaler, compute_features, resample
+from regime_lab.strategy import set_family, signals
 
 DATA = Path(os.environ.get("REGIME_LAB_DATA", C.DATA_DIR)) / "binance"
-OUT = C.ROOT / "runs" / "latest"
 
 
-def main():
+def main(bar: int, family: str):
     t0 = time.time()
+    C.BAR_MINUTES = bar
+    set_family(family)
+    OUT = C.ROOT / "runs" / f"{bar}m_{family}"
     OUT.mkdir(parents=True, exist_ok=True)
     feats, Xs = {}, {}
     for coin in C.UNIVERSE:
         df = pd.read_parquet(DATA / f"{coin}USDT_15m.parquet")
         df = df[df.timestamp < C.VAL_END].reset_index(drop=True)        # test data never loaded
+        df = resample(df, bar)
         f = compute_features(df)
         train = f[f.timestamp < C.TRAIN_END]
         sc = Scaler(C.HMM_FEATURES).fit(train)
@@ -51,12 +55,12 @@ def main():
     for coin in C.UNIVERSE:
         f = feats[coin]
         post = model.filter_frame(Xs[coin], f.timestamp)
-        sig = signals(f)
+        sig = signals(f, family)
         data[coin] = {"f": f, "post": post, "sig": sig}
         post.to_parquet(OUT / f"posterior_{coin}.parquet", index=False)
         g = estimates.gated_regime(post)
         tr = (f.timestamp < C.TRAIN_END).to_numpy()
-        fwd = np.log(f.close.shift(-16) / f.close)           # next 4h return, for describing regimes only
+        fwd = np.log(f.close.shift(-max(1, 240 // bar)) / f.close)   # next 4h return, for describing regimes only
         for r in C.REGIME_NAMES + ["UNCLEAR"]:
             m = (g == r).to_numpy() & tr
             stats.append({"coin": coin, "regime": r, "share_of_bars": m.mean(),
@@ -104,9 +108,14 @@ def main():
                                         "max_drawdown_pct": round(100 * float((btc / btc.cummax() - 1).min()), 2)}
     results["baseline_buy_hold_equal_weight"] = {"return_pct": round(100 * float(np.mean(list(bh.values()))), 2)}
     results["validation_window"] = [str(C.TRAIN_END), str(C.VAL_END)]
+    results["config"] = {"bar_minutes": bar, "family": family}
     (OUT / "summary.json").write_text(json.dumps(results, indent=2, default=str))
     print(f"all done {time.time()-t0:.0f}s")
 
 
 if __name__ == "__main__":
-    main()
+    ap = argparse.ArgumentParser()
+    ap.add_argument("--bar", type=int, default=15, choices=[15, 60, 240], help="bar size in minutes")
+    ap.add_argument("--family", default="guide", choices=["guide", "ride"], help="playbook family")
+    a = ap.parse_args()
+    main(a.bar, a.family)

@@ -9,7 +9,7 @@ import streamlit as st
 
 from regime_lab import config as C
 
-RUN = C.ROOT / "runs" / "latest"
+RUNS = sorted(p for p in (C.ROOT / "runs").glob("*") if (p / "summary.json").exists()) if (C.ROOT / "runs").exists() else []
 COLORS = {"TREND_UP": "#2ecc71", "TREND_DOWN": "#e74c3c", "CHOP": "#95a5a6", "SQUEEZE": "#f1c40f"}
 
 st.set_page_config(page_title="Regime Lab", layout="wide")
@@ -17,21 +17,22 @@ st.markdown("<div style='background:#7b1f1f;color:white;padding:8px 14px;border-
             "text-align:center'>SIMULATED RESULTS — PAPER TRADING. Not investment advice. No real orders.</div>",
             unsafe_allow_html=True)
 
-if not (RUN / "summary.json").exists():
-    st.error("No results yet. Run: python scripts/build_lab.py")
+if not RUNS:
+    st.error("No results yet. Run: python scripts/build_lab.py --bar 60 --family ride")
     st.stop()
+RUN = C.ROOT / "runs" / st.sidebar.selectbox("Run (bar size + playbooks)", [p.name for p in RUNS])
 
 
 @st.cache_data
-def load():
+def load(RUN):
     summary = json.loads((RUN / "summary.json").read_text())
     model = json.loads((RUN / "model.json").read_text())
     post = {c: pd.read_parquet(RUN / f"posterior_{c}.parquet") for c in C.UNIVERSE}
     return summary, model, post
 
 
-summary, model, post = load()
-variants = [k for k in summary if not k.startswith("baseline") and k != "validation_window"]
+summary, model, post = load(RUN)
+variants = [k for k in summary if not k.startswith("baseline") and k not in ("validation_window", "config")]
 
 with st.sidebar:
     st.header("Controls")
@@ -85,7 +86,7 @@ with tab_board:
 
 with tab_perf:
     rows = [{"variant": k, **{m: v for m, v in s.items() if m != "skips"}} for k, s in summary.items()
-            if k != "validation_window"]
+            if k not in ("validation_window", "config")]
     st.subheader(f"Validation window {summary['validation_window'][0][:10]} → {summary['validation_window'][1][:10]}")
     st.dataframe(pd.DataFrame(rows), width='stretch')
     fig = go.Figure()

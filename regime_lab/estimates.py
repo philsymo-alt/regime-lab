@@ -30,6 +30,7 @@ def gated_regime(post: pd.DataFrame, threshold: float = POSTERIOR_THRESHOLD) -> 
 def track_record(coin: str, f: pd.DataFrame, post: pd.DataFrame, sig: pd.DataFrame,
                  start: int, end: int, funding_per_8h: float, fee: float) -> list[dict]:
     regime = gated_regime(post).to_numpy()
+    top = post[REGIME_NAMES].idxmax(axis=1).to_numpy()
     rows, t = [], start
     while t < end - 1:
         r = regime[t]
@@ -39,7 +40,7 @@ def track_record(coin: str, f: pd.DataFrame, post: pd.DataFrame, sig: pd.DataFra
             continue
         pb = PLAYBOOKS[r]
         plan = plan_trade(f, t, side, pb)
-        res = simulate_trade(f, plan, funding_per_8h, fee) if plan else None
+        res = simulate_trade(f, plan, funding_per_8h, fee, top) if plan else None
         if res is None or res[0] >= end:
             t += 1
             continue

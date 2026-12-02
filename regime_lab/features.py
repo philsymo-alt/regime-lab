@@ -54,3 +54,16 @@ class Scaler:
 
     def transform(self, f: pd.DataFrame) -> np.ndarray:
         return ((f[self.cols] - self.mean) / self.std).to_numpy()
+
+
+def resample(df: pd.DataFrame, minutes: int) -> pd.DataFrame:
+    """Aggregate 15m candles into bigger bars (left-labelled, UTC-aligned). Incomplete bars are dropped."""
+    if minutes == 15:
+        return df.reset_index(drop=True)
+    g = df.set_index("timestamp").resample(f"{minutes}min", label="left", closed="left")
+    out = pd.DataFrame({"open": g["open"].first(), "high": g["high"].max(), "low": g["low"].min(),
+                        "close": g["close"].last(), "volume": g["volume"].sum(),
+                        "quote_volume": g["quote_volume"].sum(), "trades": g["trades"].sum(),
+                        "n": g["close"].count()})
+    out = out[out.n == minutes // 15].drop(columns="n")
+    return out.reset_index()
