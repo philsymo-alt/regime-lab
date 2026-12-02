@@ -39,7 +39,7 @@ def main(bar: int, family: str, window: str = "validation"):
     feats, Xs = {}, {}
     for coin in C.UNIVERSE:
         df = pd.read_parquet(DATA / f"{coin}USDT_15m.parquet")
-        df = df[df.timestamp < data_end].reset_index(drop=True)        # test data only loaded with --window test
+        df = df[(df.timestamp >= C.TRAIN_START) & (df.timestamp < data_end)].reset_index(drop=True)        # test data only loaded with --window test
         df = resample(df, bar)
         f = compute_features(df)
         train = f[f.timestamp < C.TRAIN_END]
