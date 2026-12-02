@@ -102,3 +102,13 @@ python scripts/walk_forward.py --bar 60 --family ride     # families: guide, rid
 Retrain the HMM and playbook estimates on the previous 24 months, test on the next 3 months, step 3 months
 (19 unseen windows, Jan 2022 – Oct 2026). `filter` = hold an equal-weight basket, but each coin only while
 its regime is not TREND_DOWN.
+
+## New strategy tests (rules fixed in advance, Jan 2020 – Nov 2026)
+
+```bash
+python scripts/download_futures.py        # perp funding + 1h perp prices
+python scripts/download_daily_broad.py    # daily candles for 92 past/present large coins (incl. LUNA, FTT)
+python scripts/carry.py                   # funding-rate carry: long spot + short perp
+python scripts/momentum.py --broad        # weekly cross-sectional momentum on each week's top-20-by-volume coins
+python scripts/btc_trend.py               # reference: BTC only above its 50-day average
+```
