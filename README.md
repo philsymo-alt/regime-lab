@@ -112,3 +112,4 @@ python scripts/carry.py                   # funding-rate carry: long spot + shor
 python scripts/momentum.py --broad        # weekly cross-sectional momentum on each week's top-20-by-volume coins
 python scripts/btc_trend.py               # reference: BTC only above its 50-day average
 ```
+python scripts/trend_basket.py [--pit]    # 50-day rule on a 5-coin basket (fixed today's top 5, or point-in-time top 5)
