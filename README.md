@@ -57,3 +57,20 @@ scripts/download_history.py       download everything
 scripts/check_data.py             quality report
 tests/                            unit tests
 ```
+
+## Step 2: Regime Lab
+
+```bash
+pip install -r requirements.txt
+python scripts/build_lab.py     # ~2 minutes: train HMM, posteriors, estimates, 8 paper-trading variants
+streamlit run app.py            # dashboard
+```
+
+- `regime_lab/features.py`: causal features (8h trend, distance from 24h EMA, 4h volatility, volatility compression).
+- `regime_lab/hmm.py`: 4-state Gaussian HMM. Trained (hmmlearn) on Dec 2023 – Nov 2025 only; our own forward filter for live posteriors, tested against brute force.
+- `regime_lab/strategy.py`: research playbooks per regime, long and short, with explicit stops, targets and time exits.
+- `regime_lab/estimates.py`: each playbook's track record per coin on the training window; < 30 trades = UNESTIMATED.
+- `regime_lab/risk.py`: hard limits: 1% risk per trade, 3% daily stop, one position, leverage cap, liquidation price, kill switch (`touch KILL`).
+- `regime_lab/backtest.py`: portfolio simulator with fees, slippage, funding and a full decision log.
+- Splits: train Dec 2023 – Nov 2025, validation Dec 2025 – May 2026, **test Jun – Dec 2026 untouched until step 3**.
+- Costs: Binance spot 0.10% per side; perps 0.05% per side + 0.01% funding per 8h; 0.05% slippage per side.
