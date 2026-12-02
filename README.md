@@ -57,3 +57,14 @@ scripts/download_history.py       download everything
 scripts/check_data.py             quality report
 tests/                            unit tests
 ```
+
+## Arbitrage: Binance vs Kraken gap monitor
+
+Read-only. Measures the *executable* gap (buy at one exchange's ask, sell at the other's bid), converts
+USDT to USD, and subtracts both taker fees (Binance 0.10%, Kraken Pro 0.40% at the lowest tier).
+Assumes coins and cash already sit on both exchanges; rebalancing transfers are extra.
+
+```bash
+python scripts/arb_monitor.py          # run on your own computer; logs to arb_logs/
+python scripts/arb_report.py           # after a few days: how often a gap beat the fees, and how deep
+```

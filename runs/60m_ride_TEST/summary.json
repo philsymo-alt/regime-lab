@@ -1,0 +1,61 @@
+{
+  "long_only_1x": {
+    "start_equity": 250.0,
+    "end_equity": 179.77,
+    "return_pct": -28.09,
+    "max_drawdown_pct": -29.85,
+    "trades": 154,
+    "win_rate": 0.234,
+    "avg_R": -0.193,
+    "fees_paid": 23.92,
+    "funding_paid": 0.0,
+    "liquidations": 0,
+    "shutdown_days": 1,
+    "max_leverage_used": 0.92,
+    "skips": {
+      "SHORTS_DISABLED": 14303,
+      "NEGATIVE_EV": 6787,
+      "POSITION_LIMIT": 5237,
+      "UNCLEAR": 1987,
+      "DAILY_DRAWDOWN_SHUTDOWN": 142,
+      "RANKED_BELOW_BEST": 93
+    }
+  },
+  "long_short_1x": {
+    "start_equity": 250.0,
+    "end_equity": 168.14,
+    "return_pct": -32.74,
+    "max_drawdown_pct": -34.84,
+    "trades": 226,
+    "win_rate": 0.243,
+    "avg_R": -0.185,
+    "fees_paid": 21.18,
+    "funding_paid": 3.64,
+    "liquidations": 0,
+    "shutdown_days": 2,
+    "max_leverage_used": 1.0,
+    "skips": {
+      "NEGATIVE_EV": 16059,
+      "POSITION_LIMIT": 10161,
+      "UNCLEAR": 1987,
+      "RANKED_BELOW_BEST": 201,
+      "DAILY_DRAWDOWN_SHUTDOWN": 69
+    }
+  },
+  "baseline_buy_hold_btc": {
+    "return_pct": -19.2,
+    "max_drawdown_pct": -35.99
+  },
+  "baseline_buy_hold_equal_weight": {
+    "return_pct": -12.81
+  },
+  "validation_window": [
+    "2026-06-01 00:00:00+00:00",
+    "2026-12-02 00:00:00+00:00"
+  ],
+  "window": "test",
+  "config": {
+    "bar_minutes": 60,
+    "family": "ride"
+  }
+}
