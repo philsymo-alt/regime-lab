@@ -5,6 +5,7 @@ Costs 0.15% per switch. SIMULATED RESULTS.
 
     python scripts/top10_split.py            # 8 alts x 5%
     python scripts/top10_split.py --alts=5   # 5 alts x 8%
+    python scripts/top10_split.py --mom=90   # alts = strongest 90-day gainers among the top 30 by volume
 """
 import sys
 from pathlib import Path
@@ -22,10 +23,16 @@ COST = C.FEE_RATE + C.SLIPPAGE_RATE
 CORE = {"BTC": 0.35, "ETH": 0.25}
 
 
-def weights(px, vol, n_alts, use_filter):
+def weights(px, vol, n_alts, use_filter, mom=0, pool=30):
     alts = [c for c in px if c.split("#")[0] not in STABLES | set(CORE)]
-    first = vol[alts].groupby([vol.index.year, vol.index.month]).transform("first")
-    member = first.rank(axis=1, ascending=False) <= n_alts
+    month = [vol.index.year, vol.index.month]
+    first = vol[alts].groupby(month).transform("first")
+    if mom:
+        liquid = first.rank(axis=1, ascending=False) <= pool
+        gain = (px[alts] / px[alts].shift(mom) - 1).groupby(month).transform("first").where(liquid)
+        member = gain.rank(axis=1, ascending=False) <= n_alts
+    else:
+        member = first.rank(axis=1, ascending=False) <= n_alts
     w = pd.DataFrame(0.0, index=px.index, columns=px.columns)
     w[alts] = member.astype(float) * ((1 - sum(CORE.values())) / n_alts)
     for c, x in CORE.items():
@@ -57,12 +64,13 @@ def rolling_1y(r, start_cash, starts):
 
 if __name__ == "__main__":
     n = int(next((a.split("=")[1] for a in sys.argv if a.startswith("--alts=")), 8))
+    mom = int(next((a.split("=")[1] for a in sys.argv if a.startswith("--mom=")), 0))
     px, vol = broad_panel()
     px = px[px.index >= "2019-06-01"]; vol = vol.loc[px.index]
-    w, member = weights(px, vol, n, True)
-    wh, _ = weights(px, vol, n, False)
+    w, member = weights(px, vol, n, True, mom)
+    wh, _ = weights(px, vol, n, False, mom)
     rr, rh = daily_returns(px, w), daily_returns(px, wh)
-    print(f"Data to {px.index[-1].date()}; {n} alts x {100 * 0.4 / n:.0f}%")
+    print(f"Data to {px.index[-1].date()}; {n} alts x {100 * 0.4 / n:.0f}%; " + (f"picked by {mom}-day gain in top 30" if mom else "picked by volume"))
     for name, r in [("rule", rr), ("hold", rh)]:
         s = r[r.index >= "2023-01-01"]; eq = 10000 * (1 + s).cumprod()
         print(f"{name}: 2023-> end ${eq.iloc[-1]:,.0f}  maxDD {100 * (eq / eq.cummax() - 1).min():.0f}%  "
